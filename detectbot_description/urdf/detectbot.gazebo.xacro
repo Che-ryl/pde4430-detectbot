@@ -1,46 +1,48 @@
 <?xml version="1.0"?>
 <!--
-  Simulation extensions for DetectBot (Gazebo Harmonic).
+  Simulation extensions for DetectBot (Gazebo Harmonic + ros2_control).
 
-  1. DiffDrive plugin: turns /cmd_vel into wheel motion and publishes
-     /odom and the odom -> base_link transform.
-     To move to ros2_control later, replace only this block with a
-     <ros2_control> block and the gz_ros2_control plugin; the robot
-     description in detectbot.urdf.xacro does not change.
-  2. JointStatePublisher: wheel joint states for robot_state_publisher.
+  1. <ros2_control>: which joints ros2_control drives, what can be commanded
+     (command interfaces) and what can be read back (state interfaces).
+     The hardware plugin here is the Gazebo one; on a real robot you would
+     swap only this plugin for a motor driver.
+  2. The gz_ros2_control Gazebo plugin: runs the controller_manager inside
+     Gazebo and loads config/detectbot_controllers.yaml.
   3. Sensors: a 360 degree lidar and a forward RGB camera. Their data
-     reaches ROS through ros_gz_bridge (see gazebo.launch.py).
-
-  The wheel_sep, wheel_r properties come from detectbot.urdf.xacro.
+     reaches ROS through ros_gz_bridge (see sim.launch.py).
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-  <gazebo>
-    <!-- Differential drive: listens on /cmd_vel, publishes /odom and TF -->
-    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
-      <left_joint>left_wheel_joint</left_joint>
-      <right_joint>right_wheel_joint</right_joint>
-      <wheel_separation>${wheel_sep}</wheel_separation>
-      <wheel_radius>${wheel_r}</wheel_radius>
-      <topic>cmd_vel</topic>
-      <odom_topic>odom</odom_topic>
-      <tf_topic>tf</tf_topic>
-      <frame_id>odom</frame_id>
-      <child_frame_id>base_link</child_frame_id>
-      <odom_publish_frequency>50</odom_publish_frequency>
-      <!-- Gentle limits so the robot is easy to line up with the 1.0 m opening -->
-      <max_linear_velocity>0.6</max_linear_velocity>
-      <min_linear_velocity>-0.6</min_linear_velocity>
-      <max_angular_velocity>1.5</max_angular_velocity>
-      <min_angular_velocity>-1.5</min_angular_velocity>
-      <max_linear_acceleration>1.0</max_linear_acceleration>
-      <min_linear_acceleration>-1.0</min_linear_acceleration>
-    </plugin>
+  <ros2_control name="DetectBotSystem" type="system">
+    <hardware>
+      <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+    </hardware>
 
-    <!-- Wheel joint states, used by robot_state_publisher -->
-    <plugin filename="gz-sim-joint-state-publisher-system"
-            name="gz::sim::systems::JointStatePublisher">
-      <topic>joint_states</topic>
+    <!-- Drive wheels: commanded by velocity (rad/s), report position and velocity.
+         0.6 m/s at a wheel radius of 0.06 m is 10 rad/s, so the limit is 20
+         to leave room for turning. -->
+    <joint name="left_wheel_joint">
+      <command_interface name="velocity">
+        <param name="min">-20</param>
+        <param name="max">20</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="right_wheel_joint">
+      <command_interface name="velocity">
+        <param name="min">-20</param>
+        <param name="max">20</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </ros2_control>
+
+  <gazebo>
+    <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(find detectbot_description)/config/detectbot_controllers.yaml</parameters>
     </plugin>
   </gazebo>
 
