@@ -18,7 +18,7 @@
   <xacro:property name="chassis_l" value="0.30"/>
   <xacro:property name="chassis_w" value="0.30"/>
   <xacro:property name="chassis_h" value="0.08"/>
-  <xacro:property name="chassis_m" value="5.0"/>
+  <xacro:property name="chassis_m" value="10.0"/>
 
   <xacro:property name="wheel_r" value="0.06"/>
   <xacro:property name="wheel_w" value="0.04"/>
@@ -30,11 +30,11 @@
   <xacro:property name="caster_m" value="0.05"/>
 
   <!-- V-shaped pusher: two plates opening forward from the chassis front -->
-  <xacro:property name="arm_len" value="0.25"/>
+  <xacro:property name="arm_len" value="0.28"/>
   <xacro:property name="arm_t" value="0.02"/>
   <xacro:property name="arm_h" value="0.16"/>       <!-- plate spans 0.03 to 0.19 m above ground -->
   <xacro:property name="arm_m" value="0.3"/>
-  <xacro:property name="arm_angle" value="${40*pi/180}"/>
+  <xacro:property name="arm_angle" value="${55*pi/180}"/>
   <xacro:property name="arm_z" value="0.04"/>       <!-- plate centre relative to base_link -->
 
   <!-- ================= Materials ================= -->
