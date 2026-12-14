@@ -172,19 +172,12 @@ The V-pusher version remains in the git history on `main`.
 
 ## Architecture
 
-![rqt_graph](docs/rqt_graph.png)
-
 The graph above was captured with the simulation, teleop and `slam_toolbox` running. The
 `/transform_listener_impl_*` nodes are RViz. `/launch_ros_*` is the launch system managing
 `slam_toolbox`'s lifecycle. `/object_spawn_bridge` belongs to the arena package, which uses it to
 spawn the objects. The robot does not use it.
 
-<p align="left">
-  <img
-    width="1500"
-    alt="ROS 2 Node Communication Graph"
-    src="./imgaes/ros2_node_graph.png">
-</p>
+<p align="left"><img width="1500" height="800" alt="ROS 2 Node Communication Graph." src="./imgaes/ros2_node_graph.png"></p>
 
 ### Nodes
 
