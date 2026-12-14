@@ -31,14 +31,14 @@ Video presentation: **[TODO: add link]**
 | Robot model (Xacro, macros, inertia and collision on every link) | Done |
 | Gazebo simulation with `ros2_control` (wheels and claws) | Done |
 | Keyboard teleoperation | Done |
-| Folds into the 0.5 m x 0.5 m footprint at spawn | Done (by design, **[TODO: confirm by measuring in Gazebo]**) |
+| Folds into the 0.5 m x 0.5 m footprint at spawn | Done (by design, **[TODO]**) |
 | Small sphere pushed into the bay by teleoperation | Done |
-| Cylinder | **[TODO: test and record result]** |
-| Large sphere | **[TODO: test and record result]** |
+| Cylinder | **[TODO]** |
+| Large sphere | **[TODO]** |
 | Camera in RViz | Done |
 | SLAM (`slam_toolbox`) | Launch files written and the node starts, but no map could be built (lidar does not work in the development VM, see [SLAM and the lidar](#slam-and-the-lidar)) |
 | Nav2, waypoints, autonomous pushing | Not attempted |
-| Camera object detection | **[TODO: state whether the detector branch is merged; delete this row if not]** |
+| Camera object detection | **[TODO]** |
 
 ## Setup
 
@@ -115,7 +115,7 @@ One number drives both claws, because their joint axes are mirrored.
 | `[3.14, 3.14]` | Parallel, pointing forward | Pushing the cylinder |
 | `[3.6, 3.6]` | Closed (about 26 degrees inward) | Trapping the small sphere |
 
-Check that everything started with `ros2 control list_controllers`. It should show
+Everything started with `ros2 control list_controllers`. It showed
 `joint_state_broadcaster`, `diff_drive_controller` and `claw_controller` as `active`.
 
 ### Delivery procedure used
@@ -167,8 +167,7 @@ the joint origins are rotated by 180 degrees and the two axes are mirrored.
 The first version had a fixed V-shaped pusher (two plates at 40 degrees, later 55 degrees). It could
 push the cylinder but not the small sphere, which rolled out of the front of the V, and the large
 sphere bounced off at normal teleop speed. The hinged claws replaced it so the robot can open to
-approach an object and close to hold it. A fixed hook at each claw tip, as first sketched, would
-point outward when the claw folds back, so the claws close by swinging inward instead.
+approach an object and close to hold it. 
 The V-pusher version remains in the git history on `main`.
 
 ## Architecture
