@@ -179,19 +179,12 @@ The graph above was captured with the simulation, teleop and `slam_toolbox` runn
 `slam_toolbox`'s lifecycle. `/object_spawn_bridge` belongs to the arena package, which uses it to
 spawn the objects. The robot does not use it.
 
-```mermaid
-flowchart LR
-  teleop[teleop_twist_keyboard] -->|"/cmd_vel (TwistStamped)"| ddc[diff_drive_controller]
-  ddc --> cm[controller_manager in Gazebo]
-  claw_in[ros2 topic pub] -->|"/claw_controller/commands"| cc[claw_controller]
-  cc --> cm
-  cm --> gz[Gazebo robot model]
-  gz --> jsb[joint_state_broadcaster]
-  jsb -->|"/joint_states"| rsp[robot_state_publisher]
-  rsp -->|"/tf"| rviz[RViz]
-  ddc -->|"/odom and odom to base_link TF"| rviz
-  gz -->|"camera, clock via ros_gz_bridge"| rviz
-```
+<p align="left">
+  <img
+    width="1500"
+    alt="ROS 2 Node Communication Graph"
+    src="./imgaes/ros2_node_graph.png">
+</p>
 
 ### Nodes
 
