@@ -8,10 +8,19 @@ What it starts:
   4. ros_gz_bridge for /clock, /scan and the camera topics.
   5. The ros2_control spawners: joint_state_broadcaster, then diff_drive_controller.
      The controller's cmd_vel and odom topics are remapped to /cmd_vel and /odom.
+  6. RViz with the DetectBot configuration (optional).
+
+Arguments:
+  render_engine  ogre (default, works in a VM) or ogre2
+  spawn_objects  true (default) or false for an empty arena (use this for SLAM)
+  layout         fixed (default) or random object positions
+  seed           integer seed for the random layout (-1 means a new one each run)
+  rviz           true (default) or false
 
 Usage:
-  ros2 launch detectbot_description sim.launch.py render_engine:=ogre   (VM)
-  ros2 launch detectbot_description sim.launch.py                       (native)
+  ros2 launch detectbot_description sim.launch.py
+  ros2 launch detectbot_description sim.launch.py spawn_objects:=false
+  ros2 launch detectbot_description sim.launch.py layout:=random seed:=7
 """
 import os
 
@@ -20,28 +29,31 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, IncludeLaunchDescription,
                             RegisterEventHandler)
+from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
-from launch.conditions import IfCondition
 
 
 def generate_launch_description():
     desc_share = get_package_share_directory('detectbot_description')
     bay_share = get_package_share_directory('assessment_bay')
 
-    render_engine = LaunchConfiguration('render_engine')
-
     # Process the Xacro into a plain URDF string
     robot_description = xacro.process_file(
         os.path.join(desc_share, 'urdf', 'detectbot.urdf.xacro')).toxml()
 
-    # 1. The arena
+    # 1. The arena. These arguments are passed straight through to the world.
     world = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(bay_share, 'launch', 'assessment_bay.launch.py')),
-        launch_arguments={'render_engine': render_engine}.items())
+        launch_arguments={
+            'render_engine': LaunchConfiguration('render_engine'),
+            'spawn_objects': LaunchConfiguration('spawn_objects'),
+            'layout': LaunchConfiguration('layout'),
+            'seed': LaunchConfiguration('seed'),
+        }.items())
 
     # 2. Publishes TF for the robot links and the robot_description topic
     robot_state_publisher = Node(
@@ -90,7 +102,8 @@ def generate_launch_description():
     start_diff = RegisterEventHandler(
         OnProcessExit(target_action=joint_state_broadcaster,
                       on_exit=[diff_drive_controller]))
-                      
+
+    # 6. RViz
     rviz = Node(
         package='rviz2',
         executable='rviz2',
@@ -99,8 +112,14 @@ def generate_launch_description():
         condition=IfCondition(LaunchConfiguration('rviz')))
 
     return LaunchDescription([
-        DeclareLaunchArgument('render_engine', default_value='ogre2',
-                              description='Gazebo render engine: ogre (VM) or ogre2'),
+        DeclareLaunchArgument('render_engine', default_value='ogre',
+                              description='Gazebo render engine: ogre or ogre2'),
+        DeclareLaunchArgument('spawn_objects', default_value='true',
+                              description='Spawn the spheres and cylinder'),
+        DeclareLaunchArgument('layout', default_value='fixed',
+                              description='Object layout: fixed or random'),
+        DeclareLaunchArgument('seed', default_value='-1',
+                              description='Seed for the random layout'),
         DeclareLaunchArgument('rviz', default_value='true',
                               description='Open RViz'),
         world,
