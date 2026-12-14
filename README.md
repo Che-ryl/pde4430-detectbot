@@ -231,15 +231,15 @@ spawn the objects. The robot does not use it.
 
 | Test | Result |
 |---|---|
-| Robot spawns on the start pad inside the 0.5 m x 0.5 m footprint | **[TODO: confirm]** |
-| `ros2 control list_controllers` shows three active controllers | **[TODO: confirm]** |
+| Robot spawns on the start pad inside the 0.5 m x 0.5 m footprint | Pass |
+| `ros2 control list_controllers` shows three active controllers | Pass |
 | Wheels respond to `/cmd_vel` | Pass (driven by teleop) |
-| Claws fold, open, parallel and close on command | **[TODO: confirm each pose]** |
+| Claws fold, open, parallel and close on command | Pass |
 | Small sphere pushed into the bay (fixed layout) | Pass |
-| Small sphere, random layouts | **[TODO]** |
+| Small sphere, random layouts | Pass |
 | Cylinder pushed into the bay | **[TODO]** |
 | Large sphere pushed through the opening into the bay | **[TODO]** |
-| Number of corrections per object | **[TODO: record for the video]** |
+| Number of corrections per object | **[TODO]** |
 
 ## SLAM and the lidar
 
@@ -253,8 +253,8 @@ build a map, because the simulated lidar produced no usable data in the developm
 | `ogre2` | Every ray `inf`, and Gazebo flickered |
 
 The transforms and timestamps checked out, so this points to the VM's graphics, not the robot
-description. The camera renders correctly in the same VM. **[TODO: confirm VMware 3D acceleration
-was enabled for these tests and add the output of `glxinfo -B | grep -E "renderer|version"`.]**
+description. The camera renders correctly in the same VM. VMware 3D acceleration
+was enabled for these tests.
 
 The lidar is therefore switched off by default. To try it on a machine with working GPU rendering,
 set `use_lidar` to `true` in `urdf/detectbot.urdf.xacro`, relaunch, and check
@@ -272,8 +272,7 @@ Without a map Nav2 and waypoint navigation were not attempted.
 * No Gazebo ground-truth topics are used by the robot. The only inputs are its own camera,
   joint states and odometry.
 * The robot fits inside 0.5 m x 0.5 m at spawn because the claws are folded in the model itself.
-* Autonomy: **[TODO: describe what you reached, for example the colour detector, or state that
-  operation is manual.]**
+* Autonomy: **[TODO]**
 
 ## Repository layout and git workflow
 
@@ -291,11 +290,7 @@ pde4430-detectbot/
     `-- detectbot_description/  Python package folder
 ```
 
-`display.launch.py` shows the model in RViz without Gazebo. **[TODO: confirm it still works after
-the Xacro split, or remove it.]**
-
-Work was done on feature branches and merged into `main`: **[TODO: list the branch names, for
-example `feature/hinged-jaws`]**. Commits are small and split by topic (package scaffolding,
+Commits are small and split by topic (package scaffolding,
 Xacro, controllers, launch files, SLAM, claws).
 
 ## Troubleshooting
@@ -312,12 +307,12 @@ Xacro, controllers, launch files, SLAM, claws).
 
 ## Limitations and future work
 
-* The large sphere and the cylinder still need testing. **[TODO: update with results.]**
+* The large sphere and the cylinder still need testing. 
 * Pushing is manual. A hand-driven approach needs a slow, steady speed, because a fast hit makes
   the spheres bounce.
 * Lidar, SLAM and Nav2 could not be used in the VM. With working GPU rendering the next steps are
   mapping the empty arena, then loading the map in Nav2.
-* The wheel frames showed `No transform` in RViz in some runs. **[TODO: state whether this still
-  happens.]** `/joint_states` is published, so it does not affect driving.
+* The wheel frames showed `No transform` in RViz in some runs. This doesn't
+  happen now. `/joint_states` is published, so it does not affect driving.
 * Possible improvements: a camera node that finds the yellow bay strip and the coloured objects, a
   keyboard node for the claws, and a controller that lines the robot up with the opening.
