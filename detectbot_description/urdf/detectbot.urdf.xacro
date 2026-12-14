@@ -146,7 +146,7 @@
   <xacro:pusher_arm name="left"  side="1"/>
   <xacro:pusher_arm name="right" side="-1"/>
 
-  <!-- ================= Lidar (above the pusher, 360 degrees) ================= -->
+    <!-- ================= Lidar (above the pusher, 360 degrees) ================= -->
   <link name="lidar_mount">
     <visual>
       <geometry><box size="0.04 0.04 0.10"/></geometry>
@@ -165,7 +165,8 @@
     <origin xyz="-0.05 0 0.09" rpy="0 0 0"/>
   </joint>
 
-  <link name="lidar_link">
+  <!-- Lidar housing (solid) -->
+  <link name="lidar_body">
     <visual>
       <geometry><cylinder radius="0.04" length="0.05"/></geometry>
       <material name="dark"/>
@@ -177,10 +178,18 @@
       <origin xyz="0 0 0" rpy="0 0 0"/>
     </xacro:inertial_cylinder>
   </link>
-  <joint name="lidar_joint" type="fixed">
+  <joint name="lidar_body_joint" type="fixed">
     <parent link="base_link"/>
-    <child link="lidar_link"/>
+    <child link="lidar_body"/>
     <origin xyz="-0.05 0 0.165" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Sensor frame with no geometry, just above the housing so the scan plane clears it -->
+  <link name="lidar_link"/>
+  <joint name="lidar_joint" type="fixed">
+    <parent link="lidar_body"/>
+    <child link="lidar_link"/>
+    <origin xyz="0 0 0.03" rpy="0 0 0"/>
   </joint>
 
   <!-- ================= Camera (forward, tilted down to see floor and objects) ================= -->
