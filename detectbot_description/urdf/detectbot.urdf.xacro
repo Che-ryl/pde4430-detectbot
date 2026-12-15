@@ -177,7 +177,8 @@
 
   <!-- ================= Lidar (above the claws, 360 degrees) =================
        Switched on or off in detectbot.gazebo.xacro with the use_lidar property. -->
-  <xacro:property name="use_lidar" value="false"/>
+  <xacro:property name="use_lidar" value="true"/>
+  <xacro:property name="use_camera" value="false"/>
 
   <link name="lidar_mount">
     <visual>
