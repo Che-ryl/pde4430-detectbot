@@ -2,14 +2,16 @@
 <!--
   Simulation extensions for DetectBot (Gazebo Harmonic + ros2_control).
 
-  1. <ros2_control>: which joints ros2_control drives, what can be commanded
-     (command interfaces) and what can be read back (state interfaces).
-     The hardware plugin here is the Gazebo one; on a real robot you would
-     swap only this plugin for a motor driver.
+  1. <ros2_control>: which joints ros2_control drives and what can be commanded.
+       - wheels: velocity commands (rad/s)
+       - claws:  position commands (rad)
+     The hardware plugin is the Gazebo one; on a real robot only this plugin
+     would be swapped for a motor driver.
   2. The gz_ros2_control Gazebo plugin: runs the controller_manager inside
      Gazebo and loads config/detectbot_controllers.yaml.
-  3. Sensors: a 360 degree lidar and a forward RGB camera. Their data
-     reaches ROS through ros_gz_bridge (see sim.launch.py).
+  3. Sensors: a forward RGB camera, and a 360 degree lidar that is switched off
+     by default (use_lidar in detectbot.urdf.xacro).
+     Sensor data reaches ROS through ros_gz_bridge (see sim.launch.py).
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
@@ -38,6 +40,25 @@
       <state_interface name="position"/>
       <state_interface name="velocity"/>
     </joint>
+
+    <!-- Claws: commanded by position (rad). 0 is folded along the side. -->
+    <joint name="left_claw_joint">
+      <command_interface name="position">
+        <param name="min">0</param>
+        <param name="max">${claw_max}</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="right_claw_joint">
+      <command_interface name="position">
+        <param name="min">0</param>
+        <param name="max">${claw_max}</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
   </ros2_control>
 
   <gazebo>
@@ -46,51 +67,55 @@
     </plugin>
   </gazebo>
 
-  <!-- 360 degree 2D lidar. Mounted above the pusher plates, so it sees walls,
-       obstacles and the tall objects. The 0.2 m red sphere is below the scan plane. -->
-  <gazebo reference="lidar_link">
-    <sensor name="lidar" type="gpu_lidar">
-      <!-- Without this, Gazebo uses its own scoped frame name and RViz cannot place the scan -->
-      <gz_frame_id>lidar_link</gz_frame_id>
-      <topic>scan</topic>
-      <update_rate>10</update_rate>
-      <always_on>true</always_on>
-      <visualize>false</visualize>
-      <lidar>
-        <scan>
-          <horizontal>
-            <samples>360</samples>
-            <resolution>1</resolution>
-            <min_angle>${-pi}</min_angle>
-            <max_angle>${pi}</max_angle>
-          </horizontal>
-          <vertical>
-            <samples>1</samples>
-            <resolution>1</resolution>
-            <min_angle>0</min_angle>
-            <max_angle>0</max_angle>
-          </vertical>
-        </scan>
-        <range>
-          <min>0.3</min>
-          <max>10.0</max>
-          <resolution>0.01</resolution>
-        </range>
-        <noise>
-          <type>gaussian</type>
-          <mean>0.0</mean>
-          <stddev>0.01</stddev>
-        </noise>
-      </lidar>
-    </sensor>
-  </gazebo>
+  <!-- 360 degree 2D lidar. Mounted above the claws, so it sees walls, obstacles and
+       the tall objects. The 0.2 m red sphere is below the scan plane.
+       In the VMware VM used for development gpu_lidar returned the minimum range
+       (ogre) or inf (ogre2), so it is off by default. -->
+  <xacro:if value="${use_lidar}">
+    <gazebo reference="lidar_link">
+      <sensor name="lidar" type="gpu_lidar">
+        <!-- Without this, Gazebo uses its own scoped frame name and RViz cannot place the scan -->
+        <gz_frame_id>lidar_link</gz_frame_id>
+        <topic>scan</topic>
+        <update_rate>10</update_rate>
+        <always_on>true</always_on>
+        <visualize>false</visualize>
+        <lidar>
+          <scan>
+            <horizontal>
+              <samples>360</samples>
+              <resolution>1</resolution>
+              <min_angle>${-pi}</min_angle>
+              <max_angle>${pi}</max_angle>
+            </horizontal>
+            <vertical>
+              <samples>1</samples>
+              <resolution>1</resolution>
+              <min_angle>0</min_angle>
+              <max_angle>0</max_angle>
+            </vertical>
+          </scan>
+          <range>
+            <min>0.12</min>
+            <max>10.0</max>
+            <resolution>0.01</resolution>
+          </range>
+          <noise>
+            <type>gaussian</type>
+            <mean>0.0</mean>
+            <stddev>0.01</stddev>
+          </noise>
+        </lidar>
+      </sensor>
+    </gazebo>
+  </xacro:if>
 
   <!-- Forward RGB camera, tilted down in detectbot.urdf.xacro to see floor and objects -->
   <gazebo reference="camera_link">
     <sensor name="camera" type="camera">
       <gz_frame_id>camera_link</gz_frame_id>
       <topic>camera/image_raw</topic>
-      <update_rate>5</update_rate>
+      <update_rate>10</update_rate>
       <always_on>true</always_on>
       <camera>
         <horizontal_fov>1.2</horizontal_fov>
@@ -105,7 +130,6 @@
         </clip>
       </camera>
     </sensor>
-  
   </gazebo>
 
 </robot>

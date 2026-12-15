@@ -1,13 +1,22 @@
 <?xml version="1.0"?>
 <!--
-  DetectBot: differential-drive pusher robot for the assessment_bay world.
+  DetectBot: differential-drive robot with two hinged claws, for the assessment_bay world.
 
   Files:
     detectbot.urdf.xacro   this file: links, joints, geometry
     inertial_macros.xacro  inertia macros for boxes, cylinders and spheres
-    detectbot.gazebo.xacro Gazebo plugins (drive, joint states) and sensors
+    detectbot.gazebo.xacro ros2_control joints, Gazebo plugin and sensors
 
-  Footprint: about 0.40 m wide x 0.50 m long (limit is 0.5 x 0.5 at spawn).
+  Claws
+    Each claw is a plate hinged at a front corner of the chassis. At joint angle 0 it
+    is folded back along the robot's side, so at spawn the robot is about 0.48 m wide
+    and 0.36 m long (limit 0.5 x 0.5). Joint angle in radians:
+        0.0          folded along the side (spawn pose)
+        about 2.5    open wide, about 37 degrees outward (approach a large object)
+        3.14         arms parallel and pointing forward
+        about 3.6    closed, about 26 degrees inward (trap a small object)
+    The same number drives both claws because the two joint axes are mirrored.
+
   base_link is the chassis centre, 0.07 m above the ground at rest.
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="detectbot">
@@ -29,13 +38,15 @@
   <xacro:property name="caster_r" value="0.03"/>
   <xacro:property name="caster_m" value="0.05"/>
 
-  <!-- V-shaped pusher: two plates opening forward from the chassis front -->
-  <xacro:property name="arm_len" value="0.28"/>
-  <xacro:property name="arm_t" value="0.02"/>
-  <xacro:property name="arm_h" value="0.16"/>       <!-- plate spans 0.03 to 0.19 m above ground -->
-  <xacro:property name="arm_m" value="0.3"/>
-  <xacro:property name="arm_angle" value="${55*pi/180}"/>
-  <xacro:property name="arm_z" value="0.04"/>       <!-- plate centre relative to base_link -->
+  <!-- Claws. Plate spans 0.03 to 0.19 m above the ground, below the cylinder's
+       centre of mass (0.2 m), so the cylinder is pushed rather than tipped. -->
+  <xacro:property name="claw_len" value="0.35"/>
+  <xacro:property name="claw_t" value="0.02"/>
+  <xacro:property name="claw_h" value="0.16"/>
+  <xacro:property name="claw_m" value="0.3"/>
+  <xacro:property name="claw_y" value="0.23"/>      <!-- hinge distance from the centre line -->
+  <xacro:property name="claw_z" value="0.04"/>      <!-- plate centre height relative to base_link -->
+  <xacro:property name="claw_max" value="${pi + 0.6}"/>
 
   <!-- ================= Materials ================= -->
   <material name="body_blue"><color rgba="0.1 0.3 0.7 1.0"/></material>
@@ -43,7 +54,7 @@
   <material name="orange"><color rgba="1.0 0.5 0.0 1.0"/></material>
   <material name="grey"><color rgba="0.6 0.6 0.6 1.0"/></material>
 
-  <!-- ================= Chassis ================= -->
+  <!-- ================= Chassis (with a hinge bracket at each front corner) ================= -->
   <link name="base_link">
     <visual>
       <geometry><box size="${chassis_l} ${chassis_w} ${chassis_h}"/></geometry>
@@ -52,6 +63,17 @@
     <collision>
       <geometry><box size="${chassis_l} ${chassis_w} ${chassis_h}"/></geometry>
     </collision>
+    <!-- Hinge brackets: reach from the chassis side out to the claw hinges -->
+    <visual>
+      <origin xyz="${chassis_l/2 - 0.015} ${(chassis_w/2 + claw_y)/2} ${claw_z}" rpy="0 0 0"/>
+      <geometry><box size="0.03 ${claw_y - chassis_w/2} ${claw_h}"/></geometry>
+      <material name="dark"/>
+    </visual>
+    <visual>
+      <origin xyz="${chassis_l/2 - 0.015} ${-(chassis_w/2 + claw_y)/2} ${claw_z}" rpy="0 0 0"/>
+      <geometry><box size="0.03 ${claw_y - chassis_w/2} ${claw_h}"/></geometry>
+      <material name="dark"/>
+    </visual>
     <xacro:inertial_box mass="${chassis_m}" x="${chassis_l}" y="${chassis_w}" z="${chassis_h}">
       <origin xyz="0 0 0" rpy="0 0 0"/>
     </xacro:inertial_box>
@@ -114,39 +136,49 @@
   <xacro:caster name="front" x="0.12"/>
   <xacro:caster name="rear"  x="-0.12"/>
 
-  <!-- ================= V-shaped pusher =================
-       Low-friction plates guide spheres to the centre line.
-       Plate top is 0.19 m above ground, so the green cylinder
-       (centre of mass 0.20 m) is pushed below its tipping height. -->
-  <xacro:macro name="pusher_arm" params="name side">
-    <link name="${name}_arm">
+  <!-- ================= Claws =================
+       side = +1 for the left claw, -1 for the right claw.
+       The joint origin turns the link by 180 degrees, so at joint angle 0 the plate
+       (which extends along the link's +x axis) points backward along the robot's side.
+       The axis is mirrored (-side), so a positive angle swings both claws forward
+       through the outside, reaching "parallel and pointing forward" at pi. -->
+  <xacro:macro name="claw" params="name side">
+    <link name="${name}_claw">
       <visual>
-        <geometry><box size="${arm_len} ${arm_t} ${arm_h}"/></geometry>
+        <origin xyz="${claw_len/2} 0 0" rpy="0 0 0"/>
+        <geometry><box size="${claw_len} ${claw_t} ${claw_h}"/></geometry>
         <material name="orange"/>
       </visual>
       <collision>
-        <geometry><box size="${arm_len} ${arm_t} ${arm_h}"/></geometry>
+        <origin xyz="${claw_len/2} 0 0" rpy="0 0 0"/>
+        <geometry><box size="${claw_len} ${claw_t} ${claw_h}"/></geometry>
       </collision>
-      <xacro:inertial_box mass="${arm_m}" x="${arm_len}" y="${arm_t}" z="${arm_h}">
-        <origin xyz="0 0 0" rpy="0 0 0"/>
+      <xacro:inertial_box mass="${claw_m}" x="${claw_len}" y="${claw_t}" z="${claw_h}">
+        <origin xyz="${claw_len/2} 0 0" rpy="0 0 0"/>
       </xacro:inertial_box>
     </link>
-    <joint name="${name}_arm_joint" type="fixed">
+    <joint name="${name}_claw_joint" type="revolute">
       <parent link="base_link"/>
-      <child link="${name}_arm"/>
-      <origin xyz="${chassis_l/2 + (arm_len/2)*cos(arm_angle)} ${side*(arm_len/2)*sin(arm_angle)} ${arm_z}"
-              rpy="0 0 ${side*arm_angle}"/>
+      <child link="${name}_claw"/>
+      <origin xyz="${chassis_l/2} ${side*claw_y} ${claw_z}" rpy="0 0 ${side*pi}"/>
+      <axis xyz="0 0 ${-side}"/>
+      <limit lower="0" upper="${claw_max}" effort="20" velocity="1.0"/>
+      <dynamics damping="0.5" friction="0.1"/>
     </joint>
-    <gazebo reference="${name}_arm">
-      <mu1>0.05</mu1>
-      <mu2>0.05</mu2>
+    <!-- Low friction so spheres and the cylinder slide along the plates instead of catching -->
+    <gazebo reference="${name}_claw">
+      <mu1>0.1</mu1>
+      <mu2>0.1</mu2>
     </gazebo>
   </xacro:macro>
 
-  <xacro:pusher_arm name="left"  side="1"/>
-  <xacro:pusher_arm name="right" side="-1"/>
+  <xacro:claw name="left"  side="1"/>
+  <xacro:claw name="right" side="-1"/>
 
-    <!-- ================= Lidar (above the pusher, 360 degrees) ================= -->
+  <!-- ================= Lidar (above the claws, 360 degrees) =================
+       Switched on or off in detectbot.gazebo.xacro with the use_lidar property. -->
+  <xacro:property name="use_lidar" value="false"/>
+
   <link name="lidar_mount">
     <visual>
       <geometry><box size="0.04 0.04 0.10"/></geometry>
@@ -229,7 +261,7 @@
     <origin xyz="0.08 0 0.12" rpy="0 0.3 0"/>  <!-- pitch 0.3 rad (about 17 deg) downward -->
   </joint>
 
-  <!-- Gazebo plugins and sensors -->
+  <!-- ros2_control joints, Gazebo plugin and sensors -->
   <xacro:include filename="detectbot.gazebo.xacro"/>
 
 </robot>

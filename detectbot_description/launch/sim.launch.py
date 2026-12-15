@@ -6,20 +6,21 @@ What it starts:
   2. robot_state_publisher, which publishes the Xacro-processed robot description.
   3. ros_gz_sim 'create', which spawns the robot on the start pad.
   4. ros_gz_bridge for /clock, /scan and the camera topics.
-  5. The ros2_control spawners: joint_state_broadcaster, then diff_drive_controller.
-     The controller's cmd_vel and odom topics are remapped to /cmd_vel and /odom.
-  6. RViz with the DetectBot configuration (optional).
+  5. The ros2_control spawners, one after another:
+       joint_state_broadcaster, diff_drive_controller, claw_controller.
+     The drive controller's cmd_vel and odom topics are remapped to /cmd_vel and /odom.
+  6. A one-off command that holds the claws folded until you command them.
+  7. RViz with the DetectBot configuration (optional).
 
 Arguments:
   render_engine  ogre (default, works in a VM) or ogre2
-  spawn_objects  true (default) or false for an empty arena (use this for SLAM)
+  spawn_objects  true (default) or false for an empty arena
   layout         fixed (default) or random object positions
   seed           integer seed for the random layout (-1 means a new one each run)
   rviz           true (default) or false
 
 Usage:
   ros2 launch detectbot_description sim.launch.py
-  ros2 launch detectbot_description sim.launch.py spawn_objects:=false
   ros2 launch detectbot_description sim.launch.py layout:=random seed:=7
 """
 import os
@@ -27,8 +28,8 @@ import os
 import xacro
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import (DeclareLaunchArgument, IncludeLaunchDescription,
-                            RegisterEventHandler)
+from launch.actions import (DeclareLaunchArgument, ExecuteProcess,
+                            IncludeLaunchDescription, RegisterEventHandler)
 from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
@@ -62,14 +63,15 @@ def generate_launch_description():
         parameters=[{'robot_description': robot_description,
                      'use_sim_time': True}])
 
-    # 3. Spawn on the start pad, facing the bay
+    # 3. Spawn on the start pad, facing the bay (claws are folded in the model itself)
     spawn = Node(
         package='ros_gz_sim',
         executable='create',
         arguments=['-topic', 'robot_description', '-name', 'detectbot',
                    '-x', '0.0', '-y', '-2.6', '-z', '0.08', '-Y', '1.5708'])
 
-    # 4. Sensor and clock bridge (Gazebo to ROS)
+    # 4. Sensor and clock bridge (Gazebo to ROS). /scan only carries data if
+    #    use_lidar is true in detectbot.urdf.xacro.
     bridge = Node(
         package='ros_gz_bridge',
         executable='parameter_bridge',
@@ -96,14 +98,32 @@ def generate_launch_description():
                    '-r /diff_drive_controller/cmd_vel:=/cmd_vel '
                    '-r /diff_drive_controller/odom:=/odom'])
 
+    claw_controller = Node(
+        package='controller_manager',
+        executable='spawner',
+        arguments=['claw_controller',
+                   '--controller-manager-timeout', '60'])
+
+    # 6. Hold the claws folded until the user commands them
+    hold_claws_folded = ExecuteProcess(
+        cmd=['ros2', 'topic', 'pub', '--once', '/claw_controller/commands',
+             'std_msgs/msg/Float64MultiArray', '{data: [0.0, 0.0]}'],
+        output='screen')
+
     # Start the controllers one after another, after the robot has spawned
     start_jsb = RegisterEventHandler(
         OnProcessExit(target_action=spawn, on_exit=[joint_state_broadcaster]))
     start_diff = RegisterEventHandler(
         OnProcessExit(target_action=joint_state_broadcaster,
                       on_exit=[diff_drive_controller]))
+    start_claws = RegisterEventHandler(
+        OnProcessExit(target_action=diff_drive_controller,
+                      on_exit=[claw_controller]))
+    fold_claws = RegisterEventHandler(
+        OnProcessExit(target_action=claw_controller,
+                      on_exit=[hold_claws_folded]))
 
-    # 6. RViz
+    # 7. RViz
     rviz = Node(
         package='rviz2',
         executable='rviz2',
@@ -128,5 +148,8 @@ def generate_launch_description():
         bridge,
         start_jsb,
         start_diff,
+        start_claws,
+        fold_claws,
         rviz,
     ])
+
