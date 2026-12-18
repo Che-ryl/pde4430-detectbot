@@ -23,5 +23,11 @@ setup(
     maintainer_email='you@example.com',
     description='DetectBot robot description',
     license='Apache-2.0',
-    entry_points={'console_scripts': []},
+    entry_points={
+        'console_scripts': [
+            'go_to_pose = detectbot_description.go_to_pose:main',
+            'waypoints = detectbot_description.waypoints:main',
+        ],
+    },
+        
 )
